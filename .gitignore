@@ -1,0 +1,4 @@
+device_logs.db
+captured_photos/
+__pycache__/
+*.pyc
