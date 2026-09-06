@@ -5,6 +5,41 @@ from flask import Flask, redirect, render_template, url_for
 app = Flask(__name__)
 DB_NAME = "device_logs.db"
 
+def init_db():
+    conn = sqlite3.connect(DB_NAME)
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS sms_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            message TEXT,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS location_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            data TEXT,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS camera_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            data TEXT,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS sensor_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            data TEXT,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    conn.commit()
+    conn.close()
+
+init_db()
+
 def get_db_connection():
     conn = sqlite3.connect(DB_NAME)
     conn.row_factory = sqlite3.Row
@@ -18,12 +53,13 @@ def index():
     camera_logs = conn.execute("SELECT * FROM camera_logs ORDER BY id DESC LIMIT 5").fetchall()
     sensor_logs = conn.execute("SELECT * FROM sensor_logs ORDER BY id DESC LIMIT 5").fetchall()
     conn.close()
-    
-    return render_template("index.html", 
-                           sms_logs=sms_logs, 
-                           location_logs=location_logs, 
-                           camera_logs=camera_logs, 
-                           sensor_logs=sensor_logs)
+    return render_template(
+        "index.html",
+        sms_logs=sms_logs,
+        location_logs=location_logs,
+        camera_logs=camera_logs,
+        sensor_logs=sensor_logs
+    )
 
 @app.route("/trigger/location", methods=["POST"])
 def trigger_location():
