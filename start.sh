@@ -1,21 +1,30 @@
 #!/bin/bash
 
+set -e
+
+PYTHON="${PYTHON:-python3}"
+DAEMON_PID=""
+
+cleanup() {
+    if [ -n "$DAEMON_PID" ] && kill -0 "$DAEMON_PID" 2>/dev/null; then
+        kill "$DAEMON_PID" 2>/dev/null || true
+        wait "$DAEMON_PID" 2>/dev/null || true
+    fi
+}
+trap cleanup EXIT INT TERM
+
+cd "$(dirname "$0")"
+
 echo "=========================================="
 echo " Starting Android Command Center Suite"
 echo "=========================================="
 
-# 1. Ensure database tables exist
 echo "[*] Checking SQLite database schema..."
-python init_db.py
+"$PYTHON" init_db.py
 
-# 2. Start the background telemetry/location daemon
 echo "[*] Launching hardware automation daemon..."
-python daemon.py &
+"$PYTHON" daemon.py &
 DAEMON_PID=$!
 
-# 3. Start the Flask web dashboard
 echo "[*] Launching Flask Web UI at http://127.0.0.1:5000..."
-python app.py
-
-# Clean up daemon if Flask is closed
-kill $DAEMON_PID
+"$PYTHON" app.py
